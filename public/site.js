@@ -360,6 +360,8 @@ byId('service').addEventListener('change', updateEnquiryType);
 window.addEventListener('pageshow', updateEnquiryType);
 updateEnquiryType();
 form.addEventListener('input', () => { enquiryStatus.hidden = true; });
+// Wake the enquiry service (it sleeps when idle) while the visitor is still typing.
+form.addEventListener('focusin', () => { fetch(form.action, {method:'GET', cache:'no-store'}).catch(() => {}); }, {once:true});
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (sending) return;
