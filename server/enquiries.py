@@ -8,7 +8,7 @@ import urllib.request
 from email.message import EmailMessage
 from urllib.parse import urlsplit
 
-RECIPIENT = "ifyigwe@gmail.com"
+RECIPIENT = "ifunanyaigwe@gmail.com"
 FIELDS = {"name": 100, "email": 200, "organisation": 140, "service": 80,
           "other_enquiry": 240, "referral": 100, "event": 180, "message": 1800}
 
