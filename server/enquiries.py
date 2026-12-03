@@ -34,7 +34,7 @@ def make_enquiry(data, sender):
 
     email = EmailMessage()
     email["From"] = sender
-    email["To"] = RECIPIENT
+    email["To"] = os.getenv("IFY_MAIL_TO", RECIPIENT)
     email["Reply-To"] = fields["email"]
     email["Subject"] = f'{fields["service"]} | {fields["name"]}'
     body = [fields["message"], "", f'Enquiry: {fields["service"]}']
