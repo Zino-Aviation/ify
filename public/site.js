@@ -403,6 +403,8 @@ form.addEventListener('submit', async event => {
   let frame = 0;
   let anchorFrame = 0;
   let previousTime = 0;
+  // Overall pace of the eased scrolling: 1 was the original feel, 1.5 is 50% faster.
+  const SCROLL_SPEED = 1.5;
   function stop() {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(anchorFrame);
@@ -443,7 +445,8 @@ form.addEventListener('submit', async event => {
     } else if (target.id !== 'contact' && link.closest('.mast, .hero-actions')) {
       cruiseTime = Math.min(cruiseTime * .85, 4000);
     }
-    const rampTime = Math.min(420, cruiseTime);
+    cruiseTime /= SCROLL_SPEED;
+    const rampTime = Math.min(420 / SCROLL_SPEED, cruiseTime);
     const duration = cruiseTime + rampTime;
     const ramp = rampTime / duration;
     const startTime = performance.now();
@@ -463,7 +466,7 @@ form.addEventListener('submit', async event => {
     const remaining = destination - window.scrollY;
     const elapsed = previousTime ? Math.min(50, now - previousTime) : 16;
     previousTime = now;
-    const step = Math.max(1, Math.abs(remaining) * (1 - Math.exp(-elapsed / 240)));
+    const step = Math.max(1, Math.abs(remaining) * (1 - Math.exp(-elapsed * SCROLL_SPEED / 240)));
     const next = window.scrollY + Math.sign(remaining) * Math.min(step, Math.abs(remaining));
     window.scrollTo({top: next, behavior: 'instant'});
     if (Math.abs(destination - window.scrollY) <= 1) stop();
@@ -479,7 +482,7 @@ form.addEventListener('submit', async event => {
       return;
     }
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
-    const movement = event.deltaY * unit * 0.23;
+    const movement = event.deltaY * unit * 0.23 * SCROLL_SPEED;
     const sameDirection = Math.sign(destination - window.scrollY) === Math.sign(movement);
     const origin = frame && sameDirection ? destination : window.scrollY;
     destination = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, origin + movement));
