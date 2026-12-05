@@ -214,11 +214,19 @@ main .presence-copy h2, .presence-copy em {color:#241e17}
 .engagement-links {height:100%;display:grid;grid-template:repeat(3,1fr)/minmax(0,1fr) minmax(0,1fr);column-gap:34%;align-items:center}
 .engagement-portrait {
   position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:1;
-  height:100%;width:32%;object-fit:contain;pointer-events:none;
-  filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 0 2px white) drop-shadow(0 0 7px #c59a4c78);
-  animation:engagement-light 6.5s ease-in-out infinite alternate;
+  height:100%;width:32%;pointer-events:none;
 }
-@keyframes engagement-light {to{filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 0 3px white) drop-shadow(0 0 14px #be8f37ad)}}
+/* Two stacked copies with fixed outlines; only the glow copy's opacity animates, so nothing repaints per frame. */
+.engagement-portrait img {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 0 2px white) drop-shadow(0 0 7px #c59a4c78);
+}
+.engagement-portrait .engagement-glow {
+  filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 0 3px white) drop-shadow(0 0 14px #be8f37ad);
+  opacity:0;will-change:opacity;
+  animation:engagement-glow 6.5s ease-in-out infinite alternate;
+}
+@keyframes engagement-glow {to{opacity:1}}
 .engagement-link {
   position:relative;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:.38rem;
   width:100%;min-height:54px;border:0;background:transparent;color:#282621;text-align:right;padding:.5rem 18px .5rem 0;
@@ -243,7 +251,7 @@ button.engagement-link:is(:hover,:focus-visible) .engagement-name {text-decorati
   .engagement-name {font-size:clamp(.83rem,3.2vw,1rem)}
   .engagement-sector {font-size:.54rem;letter-spacing:.07em}
 }
-@media(prefers-reduced-motion:reduce){.engagement-portrait {animation:none}}
+@media(prefers-reduced-motion:reduce){.engagement-portrait .engagement-glow {animation:none}}
 
 .engagement-logo {display:block;width:auto;max-width:clamp(64px,8vw,100px);height:32px;object-fit:contain;object-position:left center;mix-blend-mode:multiply}
 .engagement-link:nth-child(odd) .engagement-logo {object-position:right center}
@@ -324,7 +332,7 @@ button.engagement-link:is(:hover,:focus-visible) .engagement-name {text-decorati
   z-index:-1;
   opacity:.075;
   mix-blend-mode:soft-light;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='145' height='145'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-image:url("assets/why-grain.webp");background-size:145px 145px;
 }
 .why-layout {
   --body-copy:.87rem;
@@ -961,6 +969,7 @@ button.engagement-link:is(:hover,:focus-visible) .engagement-name {text-decorati
 .site-footer::before {
   content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:url("assets/footer-gold-drift.svg?v=studio99") right bottom / min(64%,740px) auto no-repeat;
+  will-change:transform; /* own layer: the drifting dust repaints alone, not the blended footer background */
 }
 .site-footer>.footer-inner {
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
