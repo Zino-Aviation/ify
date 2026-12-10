@@ -44,44 +44,77 @@ portrait.addEventListener('ended', () => {
   applyMotion();
 });
 portrait.addEventListener('pause', applyMotion);
-async function applyMotion() {
+// Background loops. Phones only autoplay muted inline video, and may still block or interrupt a
+// play() call, so every attempt records why it failed and is retried when the file can play and
+// on the visitor's first tap, scroll or key press. Data Saver is respected; Reduce Motion is not,
+// because these are slow ambient loops.
+const saveData = () => Boolean(navigator.connection?.saveData);
+const retryOnInteraction = new Set();
+function startLoop(video, onBlocked) {
+  video.muted = true;
+  video.defaultMuted = true;
+  const attempt = video.play();
+  if (!attempt) return;
+  attempt.then(() => {
+    delete video.dataset.playError;
+    retryOnInteraction.delete(video);
+  }).catch(error => {
+    video.dataset.playError = error.name + ': ' + error.message;
+    if (error.name !== 'AbortError') console.warn('Background video blocked', video.currentSrc || video.dataset.src, error.name);
+    retryOnInteraction.add(video);
+    onBlocked?.(error);
+  });
+}
+function retryBlockedLoops() {
+  for (const video of [...retryOnInteraction]) video.dispatchEvent(new Event('ify:retry'));
+}
+for (const type of ['touchend', 'click', 'keydown', 'scroll']) {
+  addEventListener(type, retryBlockedLoops, {passive: true, capture: true});
+}
+
+function applyMotion() {
   const modalFilm = viewer.open ? viewer.querySelector('video') : null;
   const filmPlaying = !portrait.paused || (modalFilm && !modalFilm.paused);
-  if (document.hidden || reduceMotion.matches || navigator.connection?.saveData ||
-      (!filmPlaying && (!heroVisible || viewer.open))) {
+  if (document.hidden || saveData() || (!filmPlaying && (!heroVisible || viewer.open))) {
     hero.pause();
     return;
   }
   const source = narrowHero.matches ? hero.dataset.mobileSrc : hero.dataset.src;
   if (hero.getAttribute('src') !== source) hero.setAttribute('src', source);
-  try {
-    await hero.play();
-  } catch (error) {
-    if (error.name !== 'AbortError') art.classList.remove('is-playing');
-  }
+  if (hero.paused) startLoop(hero, error => { if (error.name !== 'AbortError') art.classList.remove('is-playing'); });
 }
 narrowHero.addEventListener('change', applyMotion);
 hero.addEventListener('playing', () => art.classList.add('is-playing'));
+// The inline starter in index.html can begin playback before this script runs, so the
+// 'playing' event may already have fired: reveal the video as soon as frames advance.
+hero.addEventListener('timeupdate', () => { if (hero.currentTime > 0) art.classList.add('is-playing'); });
+if (!hero.paused && hero.currentTime > 0) art.classList.add('is-playing');
 hero.addEventListener('error', () => art.classList.remove('is-playing'));
+hero.addEventListener('canplay', applyMotion);
+hero.addEventListener('ify:retry', applyMotion);
 new IntersectionObserver(([entry]) => { heroVisible = entry.isIntersecting; applyMotion(); }).observe(hero);
-reduceMotion.addEventListener('change', applyMotion);
 document.addEventListener('visibilitychange', applyMotion);
 
 for (const film of document.querySelectorAll('.rooms-footage, .booking-reel')) {
+  let near = false;
   let visible = false;
   function updatePlayback() {
-    if (!visible || reduceMotion.matches || document.hidden || navigator.connection?.saveData) {
+    if (!near || document.hidden || saveData()) {
       film.pause();
       return;
     }
-    if (!film.hasAttribute('src')) film.src = film.dataset.src;
-    film.play().catch(() => { /* The poster remains available if playback is blocked. */ });
+    // Start loading just before the loop scrolls into view so it is ready on arrival.
+    if (!film.hasAttribute('src')) {
+      film.preload = 'auto';
+      film.src = film.dataset.src;
+    }
+    if (visible && film.paused) startLoop(film);
   }
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    updatePlayback();
-  }).observe(film);
-  reduceMotion.addEventListener('change', updatePlayback);
+  new IntersectionObserver(([entry]) => { near = entry.isIntersecting; updatePlayback(); },
+    {rootMargin: '600px 0px'}).observe(film);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updatePlayback(); }).observe(film);
+  film.addEventListener('canplay', updatePlayback);
+  film.addEventListener('ify:retry', updatePlayback);
   document.addEventListener('visibilitychange', updatePlayback);
 }
 
