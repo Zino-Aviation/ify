@@ -379,7 +379,6 @@ const form = byId('booking-form');
 const otherField = byId('other-enquiry-field');
 const otherInput = form.elements.other_enquiry;
 const enquiryStatus = byId('enquiry-status');
-const sendButton = form.querySelector('[type="submit"]');
 let sending = false;
 
 function updateEnquiryType() {
@@ -393,9 +392,23 @@ byId('service').addEventListener('change', updateEnquiryType);
 window.addEventListener('pageshow', updateEnquiryType);
 updateEnquiryType();
 form.addEventListener('input', () => { enquiryStatus.hidden = true; });
-// Wake the enquiry service (it sleeps when idle) while the visitor is still typing.
-form.addEventListener('focusin', () => { fetch(form.action, {method:'GET', cache:'no-store'}).catch(() => {}); }, {once:true});
-form.addEventListener('submit', async event => {
+
+// Enquiries open in the visitor's own email app, addressed to Ify and filled in from the form.
+const ENQUIRY_EMAIL = 'hello@ifyigwe.com';
+function enquiryMailto(data) {
+  const value = key => String(data.get(key) || '').trim();
+  const service = value('service');
+  const lines = [value('message'), '', 'Enquiry: ' + service];
+  if (service === 'Other enquiry' && value('other_enquiry')) lines.push('Details: ' + value('other_enquiry'));
+  for (const [key, label] of [['event', 'Date and location'], ['organisation', 'Organisation'],
+                              ['referral', 'Heard about Ify via'], ['name', 'Name'], ['email', 'Email']]) {
+    if (value(key)) lines.push(label + ': ' + value(key));
+  }
+  const subject = service + ' | ' + value('name');
+  return 'mailto:' + ENQUIRY_EMAIL + '?subject=' + encodeURIComponent(subject) +
+         '&body=' + encodeURIComponent(lines.join('\n').replace(/\r?\n/g, '\r\n'));
+}
+form.addEventListener('submit', event => {
   event.preventDefault();
   if (sending) return;
   const field = Array.from(form.elements).find(input => input.required && !input.disabled && !input.value.trim());
@@ -406,28 +419,11 @@ form.addEventListener('submit', async event => {
     return;
   }
   sending = true;
-  sendButton.disabled = true;
-  sendButton.textContent = 'Sending…';
-  enquiryStatus.hidden = true;
-  try {
-    const response = await fetch(form.action, {
-      method: 'POST',
-      headers: {'Accept':'application/json', 'Content-Type':'application/json'},
-      body: JSON.stringify(Object.fromEntries(new FormData(form)))
-    });
-    const result = await response.json();
-    if (!response.ok || String(result.success) !== 'true') throw new Error('Delivery failed');
-    form.reset();
-    updateEnquiryType();
-    enquiryStatus.textContent = 'Thank you. Your enquiry has been sent.';
-  } catch {
-    enquiryStatus.textContent = 'Your enquiry could not be sent. Please try again or email Ify directly.';
-  } finally {
-    sending = false;
-    sendButton.disabled = false;
-    sendButton.textContent = 'Send enquiry';
-    enquiryStatus.hidden = false;
-  }
+  window.location.href = enquiryMailto(new FormData(form));
+  enquiryStatus.textContent = 'Your email app should now open with your enquiry ready. Press send there to deliver it. ' +
+    'If nothing opened, please email ' + ENQUIRY_EMAIL + ' directly.';
+  enquiryStatus.hidden = false;
+  setTimeout(() => { sending = false; }, 1500);
 });
 
 // Ease wheel and trackpad movement while leaving native touch gestures intact.
