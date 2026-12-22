@@ -50,3 +50,19 @@ New records only; none existed at these names before. Delete them to undo.
 |---|---|---|
 | A | ifyigwe.com | 216.24.57.1 |
 | CNAME | www | ify-hj1x.onrender.com |
+
+## Records in place before moving to GitHub Pages (2026-12-22)
+(www had since been repointed to another Render service outside this setup.)
+| Record | Host | Value |
+|---|---|---|
+| A | ifyigwe.com | 216.24.57.1 |
+| CNAME | www | ify-izy5.onrender.com |
+
+## New values for GitHub Pages
+| Record | Host | Value |
+|---|---|---|
+| A | ifyigwe.com | 185.199.108.153 |
+| A | ifyigwe.com | 185.199.109.153 |
+| A | ifyigwe.com | 185.199.110.153 |
+| A | ifyigwe.com | 185.199.111.153 |
+| CNAME | www | zino-aviation.github.io |
